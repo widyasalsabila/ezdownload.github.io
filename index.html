@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Video Downloader</title>
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #14141f;
+            --surface-2: #1a1a2e;
+            --surface-3: #1e1e33;
+            --primary: #ff4757;
+            --primary-light: #ff6b81;
+            --accent: #7c5cfc;
+            --accent-light: #a78bfa;
+            --text: #e8e8f0;
+            --text-secondary: #a0a0b8;
+            --text-muted: #6b6b80;
+            --border: #252540;
+            --success: #2ed573;
+            --warning: #ffa502;
+            --error: #ff4757;
+            --shadow-lg: 0 25px 60px rgba(0, 0, 0, 0.5);
+            --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --radius-sm: 10px;
+            --radius: 16px;
+            --radius-lg: 24px;
+            --radius-xl: 32px;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background-image:
+                radial-gradient(ellipse at 20% 20%, rgba(124, 92, 252, 0.08) 0%, transparent 55%),
+                radial-gradient(ellipse at 80% 70%, rgba(255, 71, 87, 0.06) 0%, transparent 55%),
+                radial-gradient(ellipse at 50% 50%, rgba(120, 100, 255, 0.03) 0%, transparent 70%);
+            background-attachment: fixed;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Animated background particles */
+        .bg-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .bg-particle {
+            position: absolute;
+            border-radius: 50%;
+            background: var(--accent);
+            opacity: 0.03;
+            animation: floatUp linear infinite;
+        }
+        @keyframes floatUp {
+            0% {
+                transform: translateY(110vh) scale(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.04;
+            }
+            90% {
+                opacity: 0.02;
+            }
+            100% {
+                transform: translateY(-10vh) scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        /* Main Container */
+        .app-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 680px;
+            background: var(--surface);
+            border-radius: var(--radius-xl);
+            padding: 40px 36px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            transition: all var(--transition);
+        }
+
+        /* Header */
+        .app-header {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+        .app-icon {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, var(--primary), #e84118);
+            border-radius: var(--radius);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            box-shadow: 0 12px 30px rgba(255, 71, 87, 0.35);
+            animation: iconPulse 3s ease-in-out infinite;
+        }
+        @keyframes iconPulse {
+            0%,
+            100% {
+                box-shadow: 0 12px 30px rgba(255, 71, 87, 0.35);
+            }
+            50% {
+                box-shadow: 0 16px 40px rgba(255, 71, 87, 0.55);
+            }
+        }
+        .app-icon svg {
+            width: 30px;
+            height: 30px;
+            fill: white;
+        }
+        .app-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #ffffff 0%, #c8c8e0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 4px;
+        }
+        .app-subtitle {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        /* Input Section */
+        .input-section {
+            position: relative;
+            margin-bottom: 24px;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            background: var(--surface-2);
+            border-radius: var(--radius-lg);
+            padding: 6px;
+            border: 2px solid var(--border);
+            transition: all var(--transition);
+            box-shadow: var(--shadow-card);
+        }
+        .input-group:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 6px rgba(124, 92, 252, 0.1), var(--shadow-card);
+        }
+        .input-group.error {
+            border-color: var(--error);
+            box-shadow: 0 0 0 6px rgba(255, 71, 87, 0.1), var(--shadow-card);
+            animation: shake 0.5s ease;
+        }
+        @keyframes shake {
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+            20% {
+                transform: translateX(-8px);
+            }
+            40% {
+                transform: translateX(8px);
+            }
+            60% {
+                transform: translateX(-5px);
+            }
+            80% {
+                transform: translateX(5px);
+            }
+        }
+        .url-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-size: 0.95rem;
+            padding: 14px 16px;
+            font-family: inherit;
+            letter-spacing: 0.01em;
+            min-width: 0;
+        }
+        .url-input::placeholder {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        .btn-fetch {
+            background: linear-gradient(135deg, var(--accent), #6c4fe0);
+            color: #fff;
+            border: none;
+            border-radius: var(--radius);
+            padding: 14px 24px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 0.02em;
+            transition: all var(--transition);
+            white-space: nowrap;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 24px rgba(124, 92, 252, 0.3);
+        }
+        .btn-fetch:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 32px rgba(124, 92, 252, 0.45);
+        }
+        .btn-fetch:active {
+            transform: scale(0.96);
+            transition: var(--transition-fast);
+        }
+        .btn-fetch:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+            filter: grayscale(30%);
+        }
+        .btn-fetch .spinner {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 2.5px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+        .btn-fetch.loading .spinner {
+            display: block;
+        }
+        .btn-fetch.loading .btn-text {
+            display: none;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Result Card */
+        .result-card {
+            background: var(--surface-2);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            border: 1px solid var(--border);
+            display: none;
+            animation: fadeSlideIn 0.5s ease;
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+        }
+        .result-card.visible {
+            display: block;
+        }
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .video-preview {
+            display: flex;
+            gap: 18px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+        .thumbnail-wrapper {
+            position: relative;
+            flex-shrink: 0;
+            width: 200px;
+            border-radius: var-radius-sm;
+            overflow: hidden;
+            aspect-ratio: 16/9;
+            background: #000;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+            transition: transform var(--transition);
+        }
+        .thumbnail-wrapper:hover {
+            transform: scale(1.03);
+        }
+        .thumbnail-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .thumbnail-duration {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.85);
+            color: #fff;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 6px;
+            letter-spacing: 0.03em;
+        }
+        .video-info {
+            flex: 1;
+            min-width: 200px;
+        }
+        .video-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            line-height: 1.4;
+            color: #fff;
+            margin-bottom: 6px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .video-channel {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .video-channel .channel-icon {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--surface-3);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+        }
+        .video-meta {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        /* Format Selector */
+        .format-section {
+            margin-top: 20px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border);
+        }
+        .format-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+        .format-options {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .format-btn {
+            flex: 1;
+            min-width: 80px;
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            border: 2px solid var(--border);
+            background: var(--surface-3);
+            color: var(--text);
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all var(--transition);
+            text-align: center;
+            letter-spacing: 0.02em;
+            position: relative;
+            overflow: hidden;
+        }
+        .format-btn:hover {
+            border-color: var(--accent-light);
+            background: rgba(124, 92, 252, 0.08);
+        }
+        .format-btn.active {
+            border-color: var(--accent);
+            background: rgba(124, 92, 252, 0.15);
+            color: #fff;
+            box-shadow: 0 0 20px rgba(124, 92, 252, 0.2);
+        }
+        .format-btn .quality-badge {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            display: block;
+            margin-top: 2px;
+        }
+        .format-btn.audio-option {
+            border-color: rgba(46, 213, 115, 0.4);
+        }
+        .format-btn.audio-option:hover {
+            border-color: var(--success);
+            background: rgba(46, 213, 115, 0.08);
+        }
+        .format-btn.audio-option.active {
+            border-color: var(--success);
+            background: rgba(46, 213, 115, 0.15);
+            box-shadow: 0 0 20px rgba(46, 213, 115, 0.2);
+        }
+
+        /* Download Button */
+        .download-section {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-download {
+            flex: 1;
+            min-width: 180px;
+            padding: 16px 28px;
+            border-radius: var(--radius);
+            border: none;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 0.02em;
+            transition: all var(--transition);
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-download-primary {
+            background: linear-gradient(135deg, #ff4757, #e84118);
+            box-shadow: 0 10px 28px rgba(255, 71, 87, 0.4);
+        }
+        .btn-download-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 16px 36px rgba(255, 71, 87, 0.55);
+        }
+        .btn-download-primary:active {
+            transform: scale(0.95);
+            transition: var(--transition-fast);
+        }
+        .btn-download-secondary {
+            background: var(--surface-3);
+            border: 2px solid var(--border);
+            color: var(--text);
+            box-shadow: none;
+        }
+        .btn-download-secondary:hover {
+            border-color: var(--accent-light);
+            background: rgba(124, 92, 252, 0.06);
+        }
+        .btn-download:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+            filter: grayscale(30%);
+        }
+        .btn-download .dl-spinner {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 2.5px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+        .btn-download.loading .dl-spinner {
+            display: block;
+        }
+        .btn-download.loading .dl-text {
+            display: none;
+        }
+
+        /* Status Messages */
+        .status-area {
+            margin-top: 16px;
+            text-align: center;
+            min-height: 24px;
+        }
+        .status-msg {
+            font-size: 0.85rem;
+            font-weight: 500;
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+            display: inline-block;
+            animation: fadeSlideIn 0.4s ease;
+        }
+        .status-msg.info {
+            background: rgba(124, 92, 252, 0.15);
+            color: var(--accent-light);
+        }
+        .status-msg.success {
+            background: rgba(46, 213, 115, 0.15);
+            color: var(--success);
+        }
+        .status-msg.error {
+            background: rgba(255, 71, 87, 0.15);
+            color: var(--error);
+        }
+        .status-msg.warning {
+            background: rgba(255, 165, 2, 0.15);
+            color: var(--warning);
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        }
+        .toast {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            padding: 14px 20px;
+            border-radius: var(--radius);
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text);
+            box-shadow: var(--shadow-lg);
+            animation: toastIn 0.4s ease, toastOut 0.4s ease 2.8s forwards;
+            pointer-events: auto;
+            max-width: 380px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+        .toast.success {
+            border-left: 4px solid var(--success);
+        }
+        .toast.error {
+            border-left: 4px solid var(--error);
+        }
+        .toast.info {
+            border-left: 4px solid var(--accent);
+        }
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        @keyframes toastOut {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+        }
+
+        /* Disclaimer */
+        .disclaimer {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+            padding: 0 10px;
+        }
+        .disclaimer strong {
+            color: var(--warning);
+        }
+
+        /* Loading skeleton */
+        .skeleton {
+            background: linear-gradient(90deg, var(--surface-3) 25%, var(--border) 50%, var(--surface-3) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 8px;
+        }
+        @keyframes shimmer {
+            0% {
+                background-position: -200% 0;
+            }
+            100% {
+                background-position: 200% 0;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .app-container {
+                padding: 24px 16px;
+                border-radius: var(--radius-lg);
+            }
+            .app-title {
+                font-size: 1.4rem;
+            }
+            .app-icon {
+                width: 50px;
+                height: 50px;
+                border-radius: 14px;
+            }
+            .app-icon svg {
+                width: 24px;
+                height: 24px;
+            }
+            .input-group {
+                flex-direction: column;
+                gap: 8px;
+                padding: 4px;
+            }
+            .url-input {
+                padding: 12px 14px;
+                font-size: 0.9rem;
+            }
+            .btn-fetch {
+                padding: 12px 16px;
+                font-size: 0.85rem;
+                justify-content: center;
+                border-radius: var(--radius-sm);
+            }
+            .video-preview {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .thumbnail-wrapper {
+                width: 100%;
+                aspect-ratio: 16/9;
+            }
+            .format-options {
+                gap: 6px;
+            }
+            .format-btn {
+                padding: 10px 10px;
+                font-size: 0.78rem;
+                min-width: 60px;
+            }
+            .btn-download {
+                padding: 14px 20px;
+                font-size: 0.9rem;
+            }
+            .download-section {
+                flex-direction: column;
+            }
+        }
+        @media (max-width: 380px) {
+            .format-options {
+                flex-direction: column;
+            }
+            .format-btn {
+                flex: none;
+                width: 100%;
+            }
+        }
+    </style>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Background particles -->
+    <div class="bg-particles" id="bgParticles"></div>
+
+    <!-- Toast container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Main App -->
+    <div class="app-container">
+        <!-- Header -->
+        <div class="app-header">
+            <div class="app-icon">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/>
+                </svg>
+            </div>
+            <h1 class="app-title">YouTube Downloader</h1>
+            <p class="app-subtitle">Unduh video & audio YouTube dengan mudah</p>
+        </div>
+
+        <!-- Input Section -->
+        <div class="input-section">
+            <div class="input-group" id="inputGroup">
+                <input
+                type="text"
+                class="url-input"
+                id="urlInput"
+                placeholder="Tempel tautan YouTube di sini..."
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                >
+                <button class="btn-fetch" id="btnFetch" onclick="fetchVideoInfo()">
+                    <span class="btn-text">🔍 Cari</span>
+                    <span class="spinner"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Card -->
+        <div class="result-card" id="resultCard">
+            <div class="video-preview">
+                <div class="thumbnail-wrapper" id="thumbnailWrapper" title="Klik untuk melihat video">
+                    <img id="thumbnailImg" src="" alt="Thumbnail">
+                    <span class="thumbnail-duration" id="thumbnailDuration"></span>
+                </div>
+                <div class="video-info">
+                    <div class="video-title" id="videoTitle">-</div>
+                    <div class="video-channel" id="videoChannel">-</div>
+                    <div class="video-meta" id="videoMeta">-</div>
+                </div>
+            </div>
+
+            <!-- Format Selector -->
+            <div class="format-section">
+                <div class="format-label">🎯 Pilih Format</div>
+                <div class="format-options" id="formatOptions">
+                    <button class="format-btn active" data-format="mp4" data-quality="720p" onclick="selectFormat(this)">
+                        🎬 MP4 <span class="quality-badge">720p</span>
+                    </button>
+                    <button class="format-btn" data-format="mp4" data-quality="1080p" onclick="selectFormat(this)">
+                        🎬 MP4 <span class="quality-badge">1080p</span>
+                    </button>
+                    <button class="format-btn" data-format="mp4" data-quality="360p" onclick="selectFormat(this)">
+                        🎬 MP4 <span class="quality-badge">360p</span>
+                    </button>
+                    <button class="format-btn audio-option" data-format="mp3" data-quality="audio" onclick="selectFormat(this)">
+                        🎵 MP3 <span class="quality-badge">Audio</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Download Buttons -->
+            <div class="download-section">
+                <button class="btn-download btn-download-primary" id="btnDownload" onclick="startDownload()">
+                    <span class="dl-text">⬇️ Unduh Sekarang</span>
+                    <span class="dl-spinner"></span>
+                </button>
+                <button class="btn-download btn-download-secondary" id="btnOpenExternal" onclick="openExternalConverter()">
+                    <span class="dl-text">🔗 Buka Konverter</span>
+                </button>
+            </div>
+
+            <!-- Status -->
+            <div class="status-area" id="statusArea"></div>
+        </div>
+
+        <!-- Disclaimer -->
+        <p class="disclaimer">
+            ⚠️ <strong>Peringatan:</strong> Mengunduh video YouTube mungkin melanggar
+            <a href="https://www.youtube.com/static?template=terms" target="_blank" rel="noopener" style="color:var(--accent-light);">Ketentuan Layanan YouTube</a>.
+            Gunakan hanya untuk video yang Anda miliki atau yang mengizinkan pengunduhan.
+            Aplikasi ini hanya sebagai alat bantu.
+        </p>
+    </div>
+
+    <script>
+        (function() {
+            // ============ DOM ELEMENTS ============
+            const urlInput = document.getElementById('urlInput');
+            const btnFetch = document.getElementById('btnFetch');
+            const inputGroup = document.getElementById('inputGroup');
+            const resultCard = document.getElementById('resultCard');
+            const thumbnailImg = document.getElementById('thumbnailImg');
+            const thumbnailDuration = document.getElementById('thumbnailDuration');
+            const thumbnailWrapper = document.getElementById('thumbnailWrapper');
+            const videoTitle = document.getElementById('videoTitle');
+            const videoChannel = document.getElementById('videoChannel');
+            const videoMeta = document.getElementById('videoMeta');
+            const formatOptions = document.getElementById('formatOptions');
+            const btnDownload = document.getElementById('btnDownload');
+            const btnOpenExternal = document.getElementById('btnOpenExternal');
+            const statusArea = document.getElementById('statusArea');
+            const toastContainer = document.getElementById('toastContainer');
+            const bgParticles = document.getElementById('bgParticles');
+
+            // ============ STATE ============
+            let currentVideoData = null;
+            let selectedFormat = 'mp4';
+            let selectedQuality = '720p';
+            let isFetching = false;
+
+            // ============ BACKGROUND PARTICLES ============
+            function createParticles() {
+                const count = 30;
+                for (let i = 0; i < count; i++) {
+                    const particle = document.createElement('div');
+                    particle.classList.add('bg-particle');
+                    const size = Math.random() * 180 + 60;
+                    particle.style.width = size + 'px';
+                    particle.style.height = size + 'px';
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.animationDuration = Math.random() * 18 + 12 + 's';
+                    particle.style.animationDelay = Math.random() * 15 + 's';
+                    if (Math.random() > 0.5) {
+                        particle.style.background = '#ff4757';
+                    }
+                    bgParticles.appendChild(particle);
+                }
+            }
+            createParticles();
+
+            // ============ TOAST SYSTEM ============
+            function showToast(message, type = 'info') {
+                const toast = document.createElement('div');
+                toast.classList.add('toast', type);
+                toast.textContent = message;
+                toastContainer.appendChild(toast);
+                // Auto remove after animation
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.remove();
+                    }
+                }, 3300);
+            }
+
+            // ============ STATUS MESSAGE ============
+            function setStatus(message, type = 'info') {
+                statusArea.innerHTML = `<span class="status-msg ${type}">${message}</span>`;
+                // Auto clear after some time for success/error
+                if (type === 'success' || type === 'error') {
+                    setTimeout(() => {
+                        if (statusArea.querySelector('.status-msg') &&
+                            statusArea.querySelector('.status-msg').textContent === message) {
+                            statusArea.innerHTML = '';
+                        }
+                    }, 5000);
+                }
+            }
+            function clearStatus() {
+                statusArea.innerHTML = '';
+            }
+
+            // ============ LOADING STATE ============
+            function setFetchLoading(loading) {
+                isFetching = loading;
+                if (loading) {
+                    btnFetch.classList.add('loading');
+                    btnFetch.disabled = true;
+                    urlInput.disabled = true;
+                } else {
+                    btnFetch.classList.remove('loading');
+                    btnFetch.disabled = false;
+                    urlInput.disabled = false;
+                }
+            }
+
+            function setDownloadLoading(loading) {
+                if (loading) {
+                    btnDownload.classList.add('loading');
+                    btnDownload.disabled = true;
+                } else {
+                    btnDownload.classList.remove('loading');
+                    btnDownload.disabled = false;
+                }
+            }
+
+            // ============ URL VALIDATION & PARSING ============
+            function extractVideoId(url) {
+                if (!url || typeof url !== 'string') return null;
+                url = url.trim();
+                // Patterns for various YouTube URL formats
+                const patterns = [
+                    /(?:https?:\/\/)?(?:www\.)?youtube\.com\/watch\?.*v=([a-zA-Z0-9_-]{11})/,
+                    /(?:https?:\/\/)?(?:www\.)?youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/,
+                    /(?:https?:\/\/)?(?:www\.)?youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+                    /(?:https?:\/\/)?youtu\.be\/([a-zA-Z0-9_-]{11})/,
+                    /(?:https?:\/\/)?(?:www\.)?youtube\.com\/v\/([a-zA-Z0-9_-]{11})/,
+                    /(?:https?:\/\/)?(?:www\.)?m\.youtube\.com\/watch\?.*v=([a-zA-Z0-9_-]{11})/,
+                    /(?:https?:\/\/)?(?:www\.)?youtube\.com\/watch\?.*v=([a-zA-Z0-9_-]{11})/,
+                ];
+                for (const pattern of patterns) {
+                    const match = url.match(pattern);
+                    if (match && match[1]) {
+                        return match[1];
+                    }
+                }
+                // Try generic video ID pattern (11 chars alphanumeric + _ -)
+                const genericMatch = url.match(/[a-zA-Z0-9_-]{11}/);
+                if (genericMatch) {
+                    const possible = genericMatch[0];
+                    // Verify it looks like a valid YouTube ID
+                    if (/^[a-zA-Z0-9_-]{11}$/.test(possible)) {
+                        return possible;
+                    }
+                }
+                return null;
+            }
+
+            function isValidYouTubeUrl(url) {
+                return extractVideoId(url) !== null;
+            }
+
+            // ============ API CALLS ============
+            async function fetchVideoInfo() {
+                if (isFetching) return;
+
+                const url = urlInput.value.trim();
+                if (!url) {
+                    showToast('⚠️ Silakan masukkan tautan YouTube terlebih dahulu', 'error');
+                    inputGroup.classList.add('error');
+                    setTimeout(() => inputGroup.classList.remove('error'), 600);
+                    urlInput.focus();
+                    return;
+                }
+
+                const videoId = extractVideoId(url);
+                if (!videoId) {
+                    showToast('❌ Tautan YouTube tidak valid. Periksa kembali URL Anda.', 'error');
+                    inputGroup.classList.add('error');
+                    setTimeout(() => inputGroup.classList.remove('error'), 600);
+                    setStatus('Tautan tidak valid. Gunakan format: youtube.com/watch?v=... atau youtu.be/...', 'error');
+                    return;
+                }
+
+                inputGroup.classList.remove('error');
+                setFetchLoading(true);
+                clearStatus();
+                resultCard.classList.remove('visible');
+                currentVideoData = null;
+
+                try {
+                    // Fetch video metadata from YouTube oEmbed API (CORS-friendly, no API key needed)
+                    const oembedUrl = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`;
+                    const response = await fetch(oembedUrl);
+
+                    if (!response.ok) {
+                        throw new Error('Video tidak ditemukan atau tidak tersedia.');
+                    }
+
+                    const oembedData = await response.json();
+
+                    // Get thumbnail in high quality
+                    const thumbnailUrl = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
+                    // Fallback thumbnails
+                    const fallbackThumbnails = [
+                        `https://img.youtube.com/vi/${videoId}/sddefault.jpg`,
+                        `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+                        `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`,
+                    ];
+
+                    // Try to get video duration via a different method
+                    // We'll estimate from oembed or set as unknown
+                    let duration = 'Tidak diketahui';
+                    let channelName = 'YouTube';
+                    let viewCount = '';
+
+                    // Extract channel name from oembed (author_name)
+                    if (oembedData.author_name) {
+                        channelName = oembedData.author_name;
+                    }
+
+                    // Try to get more details from noembed as supplement
+                    try {
+                        const noembedUrl =
+                            `https://noembed.com/embed?url=https://www.youtube.com/watch?v=${videoId}`;
+                        const noembedResponse = await fetch(noembedUrl);
+                        if (noembedResponse.ok) {
+                            const noembedData = await noembedResponse.json();
+                            if (noembedData.author_name) channelName = noembedData.author_name;
+                        }
+                    } catch (e) {
+                        // Silently fail, not critical
+                    }
+
+                    // Store video data
+                    currentVideoData = {
+                        videoId: videoId,
+                        title: oembedData.title || 'Judul tidak tersedia',
+                        channel: channelName,
+                        thumbnailUrl: thumbnailUrl,
+                        fallbackThumbnails: fallbackThumbnails,
+                        duration: duration,
+                        url: `https://www.youtube.com/watch?v=${videoId}`,
+                        oembedHtml: oembedData.html || '',
+                    };
+
+                    // Update UI
+                    updateResultCard(currentVideoData);
+                    resultCard.classList.add('visible');
+                    setStatus('✅ Video ditemukan! Pilih format dan klik unduh.', 'success');
+                    showToast('🎉 Video berhasil ditemukan!', 'success');
+
+                    // Preload thumbnail with fallback
+                    loadThumbnailWithFallback(thumbnailUrl, fallbackThumbnails);
+
+                } catch (error) {
+                    console.error('Fetch error:', error);
+                    setStatus('❌ Gagal mengambil data video. ' + error.message, 'error');
+                    showToast('❌ Gagal: ' + error.message, 'error');
+                    resultCard.classList.remove('visible');
+                    currentVideoData = null;
+                } finally {
+                    setFetchLoading(false);
+                }
+            }
+
+            function loadThumbnailWithFallback(primaryUrl, fallbackUrls) {
+                const img = thumbnailImg;
+                let fallbackIndex = 0;
+
+                img.onerror = function() {
+                    if (fallbackIndex < fallbackUrls.length) {
+                        img.src = fallbackUrls[fallbackIndex];
+                        fallbackIndex++;
+                    } else {
+                        // Use default YouTube thumbnail pattern
+                        if (currentVideoData && currentVideoData.videoId) {
+                            img.src = `https://img.youtube.com/vi/${currentVideoData.videoId}/0.jpg`;
+                        }
+                        img.onerror = null; // Prevent infinite loop
+                    }
+                };
+                img.onload = function() {
+                    img.onerror = null; // Clear error handler on success
+                };
+                img.src = primaryUrl;
+            }
+
+            function updateResultCard(data) {
+                // Thumbnail
+                thumbnailImg.src = data.thumbnailUrl;
+                thumbnailImg.alt = data.title;
+                thumbnailDuration.textContent = data.duration || '▶';
+                thumbnailWrapper.onclick = function() {
+                    window.open(data.url, '_blank', 'noopener,noreferrer');
+                };
+
+                // Info
+                videoTitle.textContent = data.title;
+                videoChannel.innerHTML =
+                    `<span class="channel-icon">👤</span> ${escapeHtml(data.channel)}`;
+                videoMeta.textContent = 'YouTube • Video';
+
+                // Reset format selection
+                const firstFormatBtn = formatOptions.querySelector('.format-btn');
+                if (firstFormatBtn) {
+                    selectFormat(firstFormatBtn);
+                }
+
+                // Scroll to result card smoothly
+                resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            function escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+
+            // ============ FORMAT SELECTION ============
+            function selectFormat(btn) {
+                // Remove active from all
+                const allBtns = formatOptions.querySelectorAll('.format-btn');
+                allBtns.forEach(b => b.classList.remove('active'));
+
+                // Add active to selected
+                btn.classList.add('active');
+
+                // Update state
+                selectedFormat = btn.dataset.format;
+                selectedQuality = btn.dataset.quality;
+
+                // Update download button text
+                updateDownloadButtonText();
+            }
+
+            function updateDownloadButtonText() {
+                const dlText = btnDownload.querySelector('.dl-text');
+                if (selectedFormat === 'mp3') {
+                    dlText.textContent = '⬇️ Unduh MP3 (Audio)';
+                } else {
+                    dlText.textContent = `⬇️ Unduh MP4 (${selectedQuality})`;
+                }
+            }
+
+            // ============ DOWNLOAD METHODS ============
+            async function startDownload() {
+                if (!currentVideoData) {
+                    showToast('⚠️ Cari video terlebih dahulu', 'error');
+                    return;
+                }
+                if (isFetching) return;
+
+                setDownloadLoading(true);
+                clearStatus();
+                setStatus('🔍 Mencari link download...', 'info');
+
+                const videoId = currentVideoData.videoId;
+                const format = selectedFormat;
+                const quality = selectedQuality;
+
+                try {
+                    let downloadUrl = null;
+
+                    // Try multiple API endpoints
+                    downloadUrl = await tryDownloadAPIs(videoId, format, quality);
+
+                    if (downloadUrl) {
+                        setStatus('✅ Link siap! Mengunduh...', 'success');
+                        showToast('✅ Download dimulai!', 'success');
+                        // Trigger download
+                        triggerDownload(downloadUrl, currentVideoData.title, format);
+                    } else {
+                        // If all APIs fail, offer external converter
+                        setStatus(
+                            '⚠️ Tidak dapat menghasilkan link langsung. Coba gunakan tombol "Buka Konverter".',
+                            'warning');
+                        showToast('⚠️ Gunakan konverter eksternal sebagai alternatif', 'warning');
+                        // Auto open external converter as fallback
+                        setTimeout(() => openExternalConverter(), 800);
+                    }
+                } catch (error) {
+                    console.error('Download error:', error);
+                    setStatus('❌ Gagal: ' + error.message + '. Coba gunakan konverter eksternal.', 'error');
+                    showToast('❌ ' + error.message, 'error');
+                } finally {
+                    setDownloadLoading(false);
+                }
+            }
+
+            async function tryDownloadAPIs(videoId, format, quality) {
+                // API endpoints to try (in order)
+                const attempts = [];
+
+                if (format === 'mp3') {
+                    // Audio download APIs
+                    attempts.push({
+                        name: 'vevioz-audio',
+                        url: `https://api.vevioz.com/@api/button/mp3/${videoId}`,
+                        method: 'GET',
+                    });
+                    // Alternative audio API
+                    attempts.push({
+                        name: 'loader-audio',
+                        url: `https://loader.to/api/card/?url=https://www.youtube.com/watch?v=${videoId}&format=mp3`,
+                        method: 'GET',
+                    });
+                } else {
+                    // Video download APIs
+                    const qualityMap = {
+                        '360p': '18', // 360p
+                        '720p': '22', // 720p
+                        '1080p': '37', // 1080p
+                    };
+                    const itag = qualityMap[quality] || '22';
+
+                    attempts.push({
+                        name: 'vevioz-video',
+                        url: `https://api.vevioz.com/@api/button/mp4/${videoId}`,
+                        method: 'GET',
+                    });
+                    attempts.push({
+                        name: 'loader-video',
+                        url: `https://loader.to/api/card/?url=https://www.youtube.com/watch?v=${videoId}&format=mp4&quality=${quality}`,
+                        method: 'GET',
+                    });
+                }
+
+                // Try each API
+                for (const attempt of attempts) {
+                    try {
+                        setStatus(`🔍 Mencoba server ${attempt.name}...`, 'info');
+                        const response = await fetchWithTimeout(attempt.url, {
+                            method: attempt.method,
+                            headers: {
+                                'Accept': 'application/json',
+                            },
+                        }, 12000);
+
+                        if (response.ok) {
+                            const contentType = response.headers.get('content-type') || '';
+                            if (contentType.includes('application/json')) {
+                                const data = await response.json();
+                                // Parse response based on API
+                                const extractedUrl = extractDownloadUrl(data, attempt.name);
+                                if (extractedUrl) {
+                                    return extractedUrl;
+                                }
+                            } else if (contentType.includes('text/html')) {
+                                // Some APIs return HTML with download link
+                                const text = await response.text();
+                                const extractedUrl = extractUrlFromHtml(text);
+                                if (extractedUrl) {
+                                    return extractedUrl;
+                                }
+                            }
+                            // If response is a direct download (binary/stream)
+                            if (response.url && response.url !== attempt.url &&
+                                !response.url.includes('api.vevioz.com') &&
+                                !response.url.includes('loader.to')) {
+                                return response.url;
+                            }
+                        }
+                    } catch (e) {
+                        console.warn(`API ${attempt.name} failed:`, e.message);
+                        // Continue to next attempt
+                    }
+                }
+
+                // If all API attempts fail, generate direct converter URLs
+                return null;
+            }
+
+            function extractDownloadUrl(data, apiName) {
+                if (!data) return null;
+                // vevioz API response format
+                if (apiName.includes('vevioz')) {
+                    if (data.url) return data.url;
+                    if (data.link) return data.link;
+                    if (data.download_url) return data.download_url;
+                    // Sometimes nested
+                    if (data.data && data.data.url) return data.data.url;
+                    if (data.data && data.data.link) return data.data.link;
+                }
+                // loader.to API response format
+                if (apiName.includes('loader')) {
+                    if (data.url) return data.url;
+                    if (data.link) return data.link;
+                    if (data.download_url) return data.download_url;
+                    if (data.stream_url) return data.stream_url;
+                    if (data.data && data.data.url) return data.data.url;
+                }
+                // Generic
+                if (data.url) return data.url;
+                if (data.link) return data.link;
+                if (data.download_url) return data.download_url;
+                if (data.stream_url) return data.stream_url;
+                return null;
+            }
+
+            function extractUrlFromHtml(html) {
+                // Try to find download URL in HTML
+                const urlPatterns = [
+                    /(?:href|src)=["'](https?:\/\/[^"']*\.(?:mp4|mp3|webm)(?:\?[^"']*)?)["']/i,
+                    /(?:https?:\/\/[^\s"'<>]+\.(?:mp4|mp3|webm)(?:\?[^\s"'<>]*)?)/i,
+                ];
+                for (const pattern of urlPatterns) {
+                    const match = html.match(pattern);
+                    if (match) {
+                        return match[1] || match[0];
+                    }
+                }
+                return null;
+            }
+
+            async function fetchWithTimeout(url, options = {}, timeout = 10000) {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), timeout);
+                try {
+                    const response = await fetch(url, {
+                        ...options,
+                        signal: controller.signal,
+                    });
+                    return response;
+                } finally {
+                    clearTimeout(timeoutId);
+                }
+            }
+
+            function triggerDownload(url, title, format) {
+                const sanitizedTitle = title.replace(/[^a-zA-Z0-9\s\u0600-\u06FF\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF
+                    \u3400-\u4DBF
+                ]/g, '').trim().replace(/\s+/g, '_') || 'video';
+                const extension = format === 'mp3' ? 'mp3' : 'mp4';
+                const filename = `${sanitizedTitle}.${extension}`.substring(0, 200);
+
+                // Create an invisible anchor and click it
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+
+                // Also open in new tab as fallback
+                setTimeout(() => {
+                    window.open(url, '_blank', 'noopener,noreferrer');
+                }, 500);
+            }
+
+            function openExternalConverter() {
+                if (!currentVideoData) {
+                    showToast('⚠️ Cari video terlebih dahulu', 'error');
+                    return;
+                }
+                const videoUrl = encodeURIComponent(currentVideoData.url);
+                // Open multiple converter options
+                const converters = [
+                    `https://savefrom.net/?url=${videoUrl}`,
+                    `https://y2mate.com/youtube/${currentVideoData.videoId}`,
+                    `https://en.savefrom.net/1-youtube-video-downloader-5/?url=${videoUrl}`,
+                ];
+                // Open first converter, show others as options
+                const mainConverter = converters[0];
+                window.open(mainConverter, '_blank', 'noopener,noreferrer');
+                showToast('🔗 Membuka konverter eksternal...', 'info');
+                setStatus(
+                    `🔗 Dibuka di tab baru. Jika gagal, coba: <a href="${converters[1]}" target="_blank" style="color:var(--accent-light);">y2mate.com</a>`,
+                    'info');
+            }
+
+            // ============ EVENT LISTENERS ============
+            urlInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    fetchVideoInfo();
+                }
+            });
+
+            // Auto-paste detection
+            urlInput.addEventListener('paste', function() {
+                // Small delay to let the paste complete
+                setTimeout(() => {
+                    const url = urlInput.value.trim();
+                    if (isValidYouTubeUrl(url) && !isFetching && !currentVideoData) {
+                        // Auto-fetch if URL is valid
+                        fetchVideoInfo();
+                    }
+                }, 300);
+            });
+
+            // Clear error state on input
+            urlInput.addEventListener('input', function() {
+                if (inputGroup.classList.contains('error')) {
+                    inputGroup.classList.remove('error');
+                    clearStatus();
+                }
+            });
+
+            // Handle thumbnail load errors gracefully
+            thumbnailImg.addEventListener('error', function() {
+                if (currentVideoData && currentVideoData.videoId) {
+                    this.src = `https://img.youtube.com/vi/${currentVideoData.videoId}/hqdefault.jpg`;
+                }
+            });
+
+            // Initial format button text
+            updateDownloadButtonText();
+
+            // ============ EXPORT FUNCTIONS TO GLOBAL SCOPE ============
+            window.fetchVideoInfo = fetchVideoInfo;
+            window.selectFormat = selectFormat;
+            window.startDownload = startDownload;
+            window.openExternalConverter = openExternalConverter;
+
+            console.log('✅ YouTube Downloader siap digunakan!');
+            console.log('📋 Fitur:');
+            console.log('  - Deteksi otomatis URL YouTube');
+            console.log('  - Preview video (thumbnail, judul, channel)');
+            console.log('  - Pilihan format: MP4 (360p, 720p, 1080p) & MP3');
+            console.log('  - Multiple API fallback');
+            console.log('  - Konverter eksternal sebagai cadangan');
+            console.log('⚠️ Gunakan dengan bijak sesuai ketentuan YouTube.');
+        })();
+    </script>
+</body>
+</html>
